@@ -83,44 +83,55 @@ export function Layout({
   };
 
   return (
-    <div className="min-h-screen bg-cream text-forest-950 flex flex-col lg:flex-row">
-      {/* Mobile overlay */}
+    <div className="min-h-screen bg-[#f5f4ed] text-forest-950 lg:flex">
       {drawerOpen && (
         <button
           type="button"
-          aria-label="Close navigation menu"
-          className="fixed inset-0 z-30 bg-forest-950/40 lg:hidden"
+          aria-label={language === "en" ? "Close navigation menu" : "नेविगेशन मेन्यू बंद करें"}
+          className="fixed inset-0 z-30 bg-forest-950/50 backdrop-blur-[2px] lg:hidden"
           onClick={() => setDrawerOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-68 transform bg-forest-900 text-warm-white transition-transform duration-200 lg:static lg:translate-x-0 flex flex-col ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(19rem,88vw)] flex-col border-r border-white/5 bg-[#173c2c] text-white shadow-2xl shadow-forest-950/10 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:w-[17rem] lg:shrink-0 lg:translate-x-0 lg:shadow-none ${
           drawerOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between px-5 py-5 border-b border-forest-800">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-agri-600 text-warm-white shadow-sm">
-              <Sprout className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="text-base font-bold tracking-tight">FARmgrowth</p>
-              <p className="text-xs text-agri-100/80">{t.phaseBadge}</p>
-            </div>
+        <div className="px-5 pb-5 pt-6">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => handleSelect("home")}
+              className="flex items-center gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c9e2aa]"
+              aria-label="FarmGrowth home"
+            >
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#d6e7b8] text-[#244f36] shadow-lg shadow-black/10">
+                <Sprout className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <span>
+                <span className="block text-[17px] font-bold tracking-[-.03em]">FarmGrowth</span>
+                <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[.16em] text-[#c9d9c5]/65">
+                  Farmer field guide
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-label={language === "en" ? "Close menu" : "मेन्यू बंद करें"}
+              className="rounded-xl p-2 text-white/65 transition hover:bg-white/10 hover:text-white lg:hidden"
+              onClick={() => setDrawerOpen(false)}
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label="Close menu"
-            className="rounded-lg p-1.5 text-agri-100 hover:bg-forest-800 lg:hidden"
-            onClick={() => setDrawerOpen(false)}
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Main navigation">
+        <div className="mx-4 border-t border-white/10" />
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5" aria-label="Main navigation">
+          <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[.17em] text-white/40">
+            {language === "en" ? "Your field" : "आपका खेत"}
+          </p>
           {NAV_ORDER.map((id) => {
             const Icon = NAV_ICONS[id];
             const isActive = activeNav === id;
@@ -129,58 +140,62 @@ export function Layout({
                 key={id}
                 type="button"
                 onClick={() => handleSelect(id)}
-                className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-left ${
+                aria-current={isActive ? "page" : undefined}
+                className={`group flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 text-left text-[13px] font-medium transition ${
                   isActive
-                    ? "bg-agri-600 text-warm-white shadow-sm"
-                    : "text-agri-100/90 hover:bg-forest-800 hover:text-warm-white"
+                    ? "bg-[#d6e7b8] text-[#1a432d] shadow-sm"
+                    : "text-[#e5ecdf]/75 hover:bg-white/[.07] hover:text-white"
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{t.nav[id]}</span>
+                <Icon className={`h-[17px] w-[17px] shrink-0 ${isActive ? "text-[#2d6a43]" : "text-white/55 group-hover:text-white/85"}`} aria-hidden="true" />
+                <span className="flex-1 truncate">{t.nav[id]}</span>
+                {isActive && <span className="h-1.5 w-1.5 rounded-full bg-[#468458]" />}
               </button>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-forest-800">
-          <div className="rounded-xl bg-forest-800/80 p-3 text-xs text-agri-100/90 leading-relaxed flex gap-2">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-agri-100 mt-0.5" aria-hidden="true" />
-            <span>{t.regionValue}</span>
+        <div className="p-4">
+          <div className="rounded-2xl border border-white/10 bg-white/[.055] p-3.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#dce8cf]">
+              <ShieldCheck className="h-4 w-4 text-[#c3d99e]" aria-hidden="true" />
+              {language === "en" ? "Grounded in real data" : "वास्तविक जानकारी पर आधारित"}
+            </div>
+            <p className="mt-1.5 pl-6 text-[11px] leading-5 text-white/55">{t.regionValue}</p>
           </div>
+          <p className="px-2 pb-1 pt-4 text-[10px] text-white/35">© 2026 FarmGrowth</p>
         </div>
       </aside>
 
-      {/* Main content area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-sand-200 bg-warm-white/95 backdrop-blur px-4 sm:px-6 py-3.5">
-          <div className="flex items-center gap-3 min-w-0">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex min-h-[4.5rem] items-center justify-between gap-3 border-b border-[#e9e6dc] bg-[#faf9f5]/90 px-4 backdrop-blur-xl sm:px-7 lg:px-10">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              aria-label="Open navigation menu"
-              className="rounded-lg border border-sand-200 p-2 text-forest-900 hover:bg-cream lg:hidden"
+              aria-label={language === "en" ? "Open navigation menu" : "नेविगेशन मेन्यू खोलें"}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-sand-200 bg-warm-white text-forest-900 transition hover:bg-cream lg:hidden"
               onClick={() => setDrawerOpen(true)}
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-semibold text-forest-900 truncate">
-                {t.nav[activeNav]}
-              </h1>
-              <p className="hidden sm:block text-xs text-forest-900/65 truncate">{t.appTagline}</p>
+              <h1 className="truncate text-sm font-semibold tracking-tight text-forest-950 sm:text-base">{t.nav[activeNav]}</h1>
+              <p className="hidden truncate text-[11px] text-forest-900/50 sm:block">{t.appTagline}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Honest live API health pill */}
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border ${
+              className={`inline-flex min-h-9 items-center gap-2 rounded-xl border px-2.5 text-[11px] font-semibold ${
                 apiStatus === "connected"
-                  ? "bg-agri-100 border-agri-600/30 text-forest-900"
+                  ? "border-agri-600/15 bg-agri-100/80 text-forest-900"
                   : apiStatus === "unavailable"
-                    ? "bg-earth-100 border-earth-700/30 text-earth-700"
-                    : "bg-sky-100 border-sky-400/40 text-sky-600"
+                    ? "border-earth-700/15 bg-earth-100 text-earth-700"
+                    : "border-sky-400/20 bg-sky-100 text-sky-600"
               }`}
               title={apiHealth ? `${apiHealth.service} v${apiHealth.version}` : undefined}
+              role="status"
+              aria-live="polite"
             >
               {apiStatus === "connected" ? (
                 <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
@@ -189,19 +204,11 @@ export function Layout({
               ) : (
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               )}
-              <span className="hidden md:inline">
-                {apiStatus === "connected"
-                  ? t.apiConnected
-                  : apiStatus === "unavailable"
-                    ? t.apiUnavailable
-                    : t.apiChecking}
+              <span className="hidden sm:inline">
+                {apiStatus === "connected" ? t.apiConnected : apiStatus === "unavailable" ? t.apiUnavailable : t.apiChecking}
               </span>
               {apiStatus === "unavailable" && (
-                <button
-                  type="button"
-                  onClick={onRetryHealth}
-                  className="ml-1 underline font-semibold hover:opacity-80"
-                >
+                <button type="button" onClick={onRetryHealth} className="underline decoration-current/40 underline-offset-2 hover:decoration-current">
                   {t.retryCheck}
                 </button>
               )}
@@ -211,8 +218,8 @@ export function Layout({
               type="button"
               onClick={onToggleLanguage}
               data-testid="language-toggle"
-              className="inline-flex items-center gap-1.5 rounded-full border border-sand-200 bg-warm-white px-3 py-1.5 text-xs font-semibold text-forest-900 hover:bg-cream transition-colors"
-              aria-label={language === "en" ? "Switch language to Hindi" : "Switch language to English"}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-sand-200 bg-warm-white px-2.5 text-xs font-semibold text-forest-900 transition hover:border-agri-600/30 hover:bg-white sm:px-3"
+              aria-label={language === "en" ? "Switch language to Hindi" : "हिंदी से अंग्रेज़ी में बदलें"}
             >
               <Globe className="h-3.5 w-3.5 text-agri-700" aria-hidden="true" />
               <span>{t.languageLabel}</span>
@@ -220,12 +227,12 @@ export function Layout({
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-6xl w-full mx-auto">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-9">
           {children}
         </main>
 
-        <footer className="border-t border-sand-200 bg-warm-white px-4 sm:px-6 py-4 text-xs text-forest-900/75">
-          <p className="max-w-6xl mx-auto">{t.disclaimer}</p>
+        <footer className="border-t border-[#e9e6dc] px-4 py-4 sm:px-7 lg:px-10">
+          <p className="mx-auto max-w-[1440px] text-[11px] leading-5 text-forest-900/55">{t.disclaimer}</p>
         </footer>
       </div>
     </div>
