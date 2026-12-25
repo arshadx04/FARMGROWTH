@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  /* FARmgrowth brand palette */
+  --color-forest-950: #102a20;
+  --color-forest-900: #1b4332;
+  --color-forest-800: #245740;
+  --color-agri-700: #2d6a4f;
+  --color-agri-600: #40916c;
+  --color-agri-100: #e7f4ec;
+  --color-warm-white: #fcfbf7;
+  --color-cream: #f5f1e6;
+  --color-sand-200: #e6dfd0;
+  --color-earth-700: #7f5539;
+  --color-earth-100: #f3eae2;
+  --color-sky-600: #2e7da8;
+  --color-sky-400: #5fa8d3;
+  --color-sky-100: #e7f3fa;
+
+  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+    color: var(--color-forest-950);
+  }
+}

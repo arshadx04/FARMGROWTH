@@ -1,0 +1,221 @@
+export interface HealthResponse {
+  status: "ok";
+  service: string;
+  version: string;
+  environment: string;
+  timestamp_utc: string;
+  phase: string;
+}
+
+export type DataSourceType =
+  | "farmer_reported"
+  | "questionnaire_estimated"
+  | "sensor_measured"
+  | "laboratory_measured";
+
+export interface QuestionnaireOption {
+  value: string;
+  label_en: string;
+  label_hi: string;
+  hint_en?: string | null;
+  hint_hi?: string | null;
+}
+
+export interface QuestionnaireStep {
+  id: string;
+  order: number;
+  field: "soil_feel" | "wet_ribbon" | "drainage" | "soil_colour";
+  prompt_en: string;
+  prompt_hi: string;
+  options: QuestionnaireOption[];
+  has_ribbon_illustration: boolean;
+}
+
+export interface QuestionnaireResponse {
+  version: string;
+  steps: QuestionnaireStep[];
+  scientific_disclaimer_en: string;
+  scientific_disclaimer_hi: string;
+}
+
+export interface SmartSoilIdentifyRequest {
+  soil_feel: string;
+  wet_ribbon: string;
+  drainage: string;
+  soil_colour: string;
+}
+
+export interface PropertyObservation {
+  value: string;
+  source: DataSourceType;
+}
+
+export interface SmartSoilIdentifyResponse {
+  preliminary_texture_group: "sandy" | "loamy" | "clay_rich" | "silt_rich" | "uncertain";
+  texture_source: "questionnaire_estimated";
+  confidence_level: "low" | "moderate" | "high";
+  confidence_note: string;
+  is_laboratory_result: false;
+  laboratory_testing_recommended: boolean;
+  lab_test_urgency: "standard" | "strongly_recommended";
+  reasons: string[];
+  observed_drainage: PropertyObservation;
+  drainage_note: string | null;
+  reported_soil_colour: PropertyObservation;
+  soil_colour_note: string;
+  soil_feel: PropertyObservation;
+  wet_ribbon: PropertyObservation;
+  next_steps: string[];
+  chemistry_status: {
+    nitrogen: null;
+    phosphorus: null;
+    potassium: null;
+    ph: null;
+    ec: null;
+    values_inferred: false;
+    note: string;
+  };
+  methodology_note: string;
+}
+
+export interface LocationPreset {
+  id: string;
+  name_en: string;
+  name_hi: string;
+  state: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface WeatherAlert {
+  type: "heavy_rainfall" | "low_rainfall" | "high_temperature" | "unsuitable_sowing";
+  severity: "info" | "warning" | "critical";
+  title_en: string;
+  title_hi: string;
+  message_en: string;
+  message_hi: string;
+  date: string | null;
+}
+
+export interface CurrentWeatherData {
+  observed_at: string | null;
+  temperature_c: number | null;
+  min_temperature_c: number | null;
+  max_temperature_c: number | null;
+  relative_humidity_pct: number | null;
+  precipitation_mm: number | null;
+  wind_speed_kmh: number | null;
+  weather_code: number | null;
+  condition_en: string;
+  condition_hi: string;
+}
+
+export interface DailyForecastItem {
+  date: string;
+  temp_min_c: number | null;
+  temp_max_c: number | null;
+  precipitation_sum_mm: number | null;
+  wind_speed_max_kmh: number | null;
+  weather_code: number | null;
+  condition_en: string;
+  condition_hi: string;
+}
+
+export interface WeatherForecastResponse {
+  latitude: number;
+  longitude: number;
+  timezone: string;
+  days: number;
+  source: "open_meteo";
+  fetched_at_utc: string;
+  current: CurrentWeatherData;
+  daily: DailyForecastItem[];
+  total_expected_rainfall_mm: number;
+  alerts: WeatherAlert[];
+  disclaimer_en: string;
+  disclaimer_hi: string;
+}
+
+const DEFAULT_API_BASE_URL = "http://localhost:8000";
+
+export function getApiBaseUrl(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL;
+  return (configured && configured.trim() ? configured : DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+}
+
+export async function fetchApiHealth(signal?: AbortSignal): Promise<HealthResponse> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/health`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Health check failed with HTTP ${response.status}`);
+  }
+  return (await response.json()) as HealthResponse;
+}
+
+export async function fetchSoilQuestionnaire(
+  signal?: AbortSignal,
+): Promise<QuestionnaireResponse> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/soil/questionnaire`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Could not load SmartSoil questionnaire (HTTP ${response.status})`);
+  }
+  return (await response.json()) as QuestionnaireResponse;
+}
+
+export async function identifySoil(
+  payload: SmartSoilIdentifyRequest,
+): Promise<SmartSoilIdentifyResponse> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/soil/identify`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(`Soil identification request failed (HTTP ${response.status})`);
+  }
+  return (await response.json()) as SmartSoilIdentifyResponse;
+}
+
+export async function fetchWeatherLocations(signal?: AbortSignal): Promise<LocationPreset[]> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/weather/locations`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Could not load weather locations (HTTP ${response.status})`);
+  }
+  return (await response.json()) as LocationPreset[];
+}
+
+export async function fetchWeatherForecast(
+  lat: number,
+  lon: number,
+  days = 7,
+  signal?: AbortSignal,
+): Promise<WeatherForecastResponse> {
+  const params = new URLSearchParams({
+    lat: String(lat),
+    lon: String(lon),
+    days: String(days),
+  });
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/weather/forecast?${params.toString()}`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Weather forecast request failed (HTTP ${response.status})`);
+  }
+  return (await response.json()) as WeatherForecastResponse;
+}

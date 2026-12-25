@@ -1,0 +1,54 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("FARmgrowth App shell (Phase 1)", () => {
+  it("shows connected status when /api/v1/health succeeds", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          status: "ok",
+          service: "FARmgrowth API",
+          version: "0.1.0",
+          environment: "test",
+          timestamp_utc: "2026-12-25T00:00:00Z",
+          phase: "phase-1-foundation",
+        }),
+      }),
+    );
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText("Backend API Connected")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Understand your soil. Plan crops with confidence.")).toBeInTheDocument();
+  });
+
+  it("shows unavailable state honestly when backend is offline", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network error")));
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText("Backend API Offline")).toBeInTheDocument();
+    });
+  });
+
+  it("switches between English and Hindi and navigates to Crop Recommendation planned view", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Offline")));
+
+    render(<App />);
+    fireEvent.click(screen.getByTestId("language-toggle"));
+    expect(
+      screen.getByText("अपनी मिट्टी को समझें। भरोसे के साथ फसल चुनें।"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByText("फसल सुझाव")[0]);
+    expect(screen.getByText("यह मॉड्यूल अगले चरण में जोड़ा जाएगा")).toBeInTheDocument();
+  });
+});

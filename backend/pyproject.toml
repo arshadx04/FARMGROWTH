@@ -1,0 +1,10 @@
+[project]
+name = "farmgrowth-backend"
+version = "0.1.0"
+description = "FastAPI backend for the FARmgrowth agricultural decision-support platform"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

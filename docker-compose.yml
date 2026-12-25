@@ -1,0 +1,41 @@
+# Local development services for FARmgrowth.
+# Usage (from repository root, once Docker is installed):
+#   cp .env.example .env
+#   docker compose up -d
+# Note: Only database and MQTT broker services are enabled by default in Phase 1.
+# Backend and web containers will be expanded as Phases 2-8 are completed.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: farmgrowth-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-farmgrowth}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_locally}
+      POSTGRES_DB: ${POSTGRES_DB:-farmgrowth_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - farmgrowth_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-farmgrowth} -d ${POSTGRES_DB:-farmgrowth_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: farmgrowth-mosquitto
+    restart: unless-stopped
+    ports:
+      - "${MQTT_BROKER_PORT:-1883}:1883"
+    volumes:
+      - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - farmgrowth_mosquitto_data:/mosquitto/data
+      - farmgrowth_mosquitto_log:/mosquitto/log
+
+volumes:
+  farmgrowth_postgres_data:
+  farmgrowth_mosquitto_data:
+  farmgrowth_mosquitto_log:
