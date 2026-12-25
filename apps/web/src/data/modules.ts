@@ -49,9 +49,9 @@ export const MODULE_ITEMS: ModuleItem[] = [
   {
     id: "recommendations",
     phase: "Phase 5",
-    status: "planned",
-    descriptionEn: "Explainable crop recommendations tailored to Madhya Pradesh conditions.",
-    descriptionHi: "मध्य प्रदेश की परिस्थितियों के अनुसार स्पष्ट कारणों सहित फसल सुझाव।",
+    status: "active",
+    descriptionEn: "Early rule-based crop matches using season, preliminary soil texture, drainage, water access and farmer-reported rainfall outlook. Not an ML prediction.",
+    descriptionHi: "मौसम, प्रारंभिक मिट्टी बनावट, जल निकासी, पानी और किसान द्वारा बताए गए वर्षा अनुमान से शुरुआती नियम-आधारित फसल सुझाव। यह ML भविष्यवाणी नहीं है।"
   },
   {
     id: "crops",
