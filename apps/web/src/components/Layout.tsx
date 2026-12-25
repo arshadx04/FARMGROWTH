@@ -47,6 +47,8 @@ interface LayoutProps {
   apiStatus: ApiStatus;
   apiHealth: HealthResponse | null;
   onRetryHealth: () => void;
+  userName: string;
+  onLogout: () => void;
   children: ReactNode;
 }
 
@@ -73,6 +75,8 @@ export function Layout({
   apiStatus,
   apiHealth,
   onRetryHealth,
+  userName,
+  onLogout,
   children,
 }: LayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -223,6 +227,9 @@ export function Layout({
             >
               <Globe className="h-3.5 w-3.5 text-agri-700" aria-hidden="true" />
               <span>{t.languageLabel}</span>
+            </button>
+            <button type="button" onClick={onLogout} title={language === "en" ? `Sign out ${userName}` : `${userName} साइन आउट`} aria-label={language === "en" ? `Sign out ${userName}` : `${userName} साइन आउट`} className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-sand-200 bg-warm-white px-2.5 text-xs font-semibold text-forest-900 transition hover:border-agri-600/30 hover:bg-white sm:px-3">
+              <User className="h-3.5 w-3.5 text-agri-700" aria-hidden="true" /> <span className="hidden max-w-28 truncate sm:inline">{userName}</span> <span className="text-forest-900/45">{language === "en" ? "Sign out" : "साइन आउट"}</span>
             </button>
           </div>
         </header>

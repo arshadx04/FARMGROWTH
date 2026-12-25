@@ -72,6 +72,8 @@ npm install
 npm run dev
 ```
 - Default dev server: `http://localhost:5173`
+- Copy `apps/web/.env.example` to `apps/web/.env` to configure the API URL, app name, and initial language.
+- The sign-in, account creation, session validation, and password reset screens use the FastAPI `/api/v1/auth` endpoints. Keep the backend running and allow the web origin in `CORS_ORIGINS`.
 - Run tests: `npm test`
 - Production build: `npm run build`
 
@@ -83,6 +85,7 @@ npm run dev
 - **Build command:** `npm install && npm run build`
 - **Publish directory:** `apps/web/dist`
 - **Environment variable:** `VITE_API_BASE_URL` = the public URL of the deployed FastAPI backend (no trailing slash required).
+- Optional public settings: `VITE_APP_NAME` changes the sign-in brand label; `VITE_DEFAULT_LANGUAGE` accepts `en` or `hi`.
 
 ### Backend (Render or another Python host)
 - **Root directory:** `backend`
