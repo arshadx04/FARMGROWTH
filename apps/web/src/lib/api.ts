@@ -138,6 +138,44 @@ export interface WeatherForecastResponse {
 
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  mobile_number: string | null;
+  role: "farmer" | "expert" | "admin";
+  is_active: boolean;
+  profile: { full_name: string; preferred_language: "en" | "hi"; state?: string | null; district?: string | null; village?: string | null };
+}
+export interface AuthSession { access_token: string; token_type: string; user: AuthUser; }
+const AUTH_KEY = "farmgrowth.auth.session";
+export function readAuthSession(): AuthSession | null {
+  try { const value = sessionStorage.getItem(AUTH_KEY); return value ? JSON.parse(value) as AuthSession : null; }
+  catch { return null; }
+}
+export function storeAuthSession(value: AuthSession | null): void {
+  if (value) sessionStorage.setItem(AUTH_KEY, JSON.stringify(value));
+  else sessionStorage.removeItem(AUTH_KEY);
+}
+async function authRequest<T>(path: string, body?: unknown, token?: string): Promise<T> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/auth/${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = typeof data.detail === "string" ? data.detail : `Request failed (HTTP ${response.status})`;
+    throw new Error(detail);
+  }
+  return data as T;
+}
+export const loginUser = (email: string, password: string) => authRequest<AuthSession>("login", { email, password });
+export const registerUser = (input: { full_name: string; email: string; password: string; mobile_number?: string; preferred_language: "en" | "hi" }) => authRequest<AuthSession>("register", input);
+export const fetchCurrentUser = (token: string) => authRequest<AuthUser>("me", undefined, token);
+export const logoutUser = (token: string) => authRequest<{ message: string }>("logout", {}, token);
+export const requestPasswordReset = (email: string) => authRequest<{ message: string; dev_reset_token?: string | null }>("forgot-password", { email });
+export const resetPassword = (token: string, new_password: string) => authRequest<{ message: string }>("reset-password", { token, new_password });
+
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL;
   return (configured && configured.trim() ? configured : DEFAULT_API_BASE_URL).replace(/\/+$/, "");

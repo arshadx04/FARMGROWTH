@@ -25,8 +25,8 @@ interface HomeViewProps {
 const COPY = {
   en: {
     eyebrow: "FIELD NOTES · MADHYA PRADESH",
-    title: "Make your next
-farm decision with confidence.",
+    title: `Make your next
+farm decision with confidence.`,
     intro: "Practical guidance for the choices that shape every season. Start with your soil, check the weather, and compare crops that suit your field.",
     soil: "Understand your soil",
     soilText: "A simple, guided field check to understand texture and drainage.",
@@ -53,8 +53,8 @@ farm decision with confidence.",
   },
   hi: {
     eyebrow: "खेत की जानकारी · मध्य प्रदेश",
-    title: "अगला कृषि निर्णय
-भरोसे के साथ लें।",
+    title: `अगला कृषि निर्णय
+भरोसे के साथ लें।`,
     intro: "हर मौसम के अहम फैसलों के लिए व्यावहारिक मार्गदर्शन। मिट्टी से शुरुआत करें, मौसम देखें और अपने खेत के अनुकूल फसलों की तुलना करें।",
     soil: "अपनी मिट्टी समझें",
     soilText: "बनावट और जल निकासी समझने के लिए आसान चरणबद्ध जाँच।",
