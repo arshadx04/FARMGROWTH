@@ -28,11 +28,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f FARMGROWTH_phases1-4.zip
-          mkdir -p "$RUNNER_TEMP/farmgrowth-archive"
-          unzip -q FARMGROWTH_phases1-4.zip -d "$RUNNER_TEMP/farmgrowth-archive"
-          test -d "$RUNNER_TEMP/farmgrowth-archive/FARMGROWTH"
-          rsync -a --exclude='.git' "$RUNNER_TEMP/farmgrowth-archive/FARMGROWTH/" .
+          if [ ! -f apps/web/package.json ]; then
+            test -f FARMGROWTH_phases1-4.zip
+            mkdir -p "$RUNNER_TEMP/farmgrowth-archive"
+            unzip -q FARMGROWTH_phases1-4.zip -d "$RUNNER_TEMP/farmgrowth-archive"
+            test -d "$RUNNER_TEMP/farmgrowth-archive/FARMGROWTH"
+            rsync -a --exclude='.git' "$RUNNER_TEMP/farmgrowth-archive/FARMGROWTH/" .
+          fi
           # SQLAlchemy's PostgreSQL URL uses the psycopg 3 driver.
           if ! grep -q '^psycopg\[binary\]' backend/requirements.txt; then
             printf '\npsycopg[binary]>=3.2.3,<4.0.0\n' >> backend/requirements.txt
