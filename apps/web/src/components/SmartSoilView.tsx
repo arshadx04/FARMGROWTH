@@ -12,7 +12,7 @@ import {
   RotateCcw,
   ShieldAlert,
 } from "lucide-react";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   fetchSoilQuestionnaire,
   identifySoil,
@@ -66,6 +66,89 @@ const INITIAL_ANSWERS: SmartSoilIdentifyRequest = {
   soil_colour: "not_sure",
 };
 
+type PhotoColour = "black" | "red" | "brown" | "yellow" | "light_or_pale" | "not_sure";
+
+const PHOTO_COLOUR_LABELS: Record<PhotoColour, { en: string; hi: string }> = {
+  black: { en: "Dark / black-looking", hi: "गहरा / काली दिखने वाली" },
+  red: { en: "Red-looking", hi: "लाल दिखने वाली" },
+  brown: { en: "Brown-looking", hi: "भूरी दिखने वाली" },
+  yellow: { en: "Yellow / ochre-looking", hi: "पीली / गेरुआ दिखने वाली" },
+  light_or_pale: { en: "Light / pale-looking", hi: "हल्की / फीकी दिखने वाली" },
+  not_sure: { en: "Mixed or unclear", hi: "मिश्रित या अस्पष्ट" },
+};
+
+interface SoilPhotoScreening {
+  colour: PhotoColour;
+  share: number;
+}
+
+function colourFromRgb(red: number, green: number, blue: number): PhotoColour {
+  const r = red / 255;
+  const g = green / 255;
+  const b = blue / 255;
+  const high = Math.max(r, g, b);
+  const low = Math.min(r, g, b);
+  const lightness = (high + low) / 2;
+  const delta = high - low;
+  const saturation = delta === 0 ? 0 : delta / (1 - Math.abs(2 * lightness - 1));
+
+  if (lightness < 0.2) return "black";
+  if (lightness > 0.79 && saturation < 0.32) return "light_or_pale";
+  if (saturation < 0.08) return "not_sure";
+
+  let hue = 0;
+  if (delta > 0) {
+    if (high === r) hue = 60 * (((g - b) / delta) % 6);
+    else if (high === g) hue = 60 * ((b - r) / delta + 2);
+    else hue = 60 * ((r - g) / delta + 4);
+  }
+  if (hue < 0) hue += 360;
+  if (saturation > 0.12 && hue >= 32 && hue < 75) return "yellow";
+  if (saturation > 0.15 && (hue < 22 || hue >= 345)) return "red";
+  return "brown";
+}
+
+async function screenSoilPhoto(file: File): Promise<SoilPhotoScreening> {
+  const image = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 320 / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("Photo analysis is not available in this browser.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const left = Math.floor(canvas.width * 0.15);
+    const top = Math.floor(canvas.height * 0.15);
+    const width = Math.max(1, Math.floor(canvas.width * 0.7));
+    const height = Math.max(1, Math.floor(canvas.height * 0.7));
+    const pixels = context.getImageData(left, top, width, height).data;
+    const counts: Record<PhotoColour, number> = {
+      black: 0,
+      red: 0,
+      brown: 0,
+      yellow: 0,
+      light_or_pale: 0,
+      not_sure: 0,
+    };
+    let samples = 0;
+    for (let index = 0; index < pixels.length; index += 16) {
+      const alpha = pixels[index + 3];
+      if (alpha < 200) continue;
+      const colour = colourFromRgb(pixels[index], pixels[index + 1], pixels[index + 2]);
+      counts[colour] += 1;
+      samples += 1;
+    }
+    if (samples < 20) throw new Error("This image is too small to analyze. Try a clearer soil photo.");
+    const [colour, count] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] as [PhotoColour, number];
+    const share = count / samples;
+    return { colour: share < 0.28 ? "not_sure" : colour, share };
+  } finally {
+    image.close();
+  }
+}
+
 export function SmartSoilView({ language }: SmartSoilViewProps) {
   const [questionnaire, setQuestionnaire] = useState<QuestionnaireResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -75,7 +158,16 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<SmartSoilIdentifyResponse | null>(null);
-  const [photoName, setPhotoName] = useState<string | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoScreening, setPhotoScreening] = useState<SoilPhotoScreening | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoAnalyzing, setPhotoAnalyzing] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => () => {
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+  }, [photoUrl]);
 
   const loadQuestionnaire = async (signal?: AbortSignal) => {
     setLoading(true);
@@ -99,9 +191,29 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
     return () => controller.abort();
   }, []);
 
-  const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    setPhotoName(file ? file.name : null);
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setPhotoError("Choose a JPG, PNG, or WebP photo.");
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      setPhotoError("Choose a photo smaller than 12 MB.");
+      return;
+    }
+    setPhotoError(null);
+    setPhotoScreening(null);
+    setPhotoAnalyzing(true);
+    setPhotoUrl(URL.createObjectURL(file));
+    try {
+      setPhotoScreening(await screenSoilPhoto(file));
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "Could not read this photo. Try another image.");
+    } finally {
+      setPhotoAnalyzing(false);
+    }
   };
 
   const handleReset = () => {
@@ -109,6 +221,8 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
     setStepIndex(0);
     setResult(null);
     setSubmitError(null);
+    setPhotoScreening(null);
+    setPhotoError(null);
   };
 
   const handleSubmit = async () => {
@@ -150,9 +264,14 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
           nextStepsHeading: "सुझाए गए अगले कदम",
           labStrong: "प्रयोगशाला मिट्टी परीक्षण की दृढ़ता से सलाह दी जाती है।",
           labStandard: "सटीक खाद व फसल निर्णय के लिए प्रयोगशाला परीक्षण की सलाह दी जाती है।",
-          photoTitle: "वैकल्पिक मिट्टी फ़ोटो (भविष्य में छवि विश्लेषण)",
-          photoHint:
-            "अभी केवल संदर्भ के लिए फ़ाइल नाम सहेजा जाता है। छवि से नकली मिट्टी पहचान नहीं की जाती।",
+          photoTitle: "मिट्टी की फ़ोटो से रंग जाँचें",
+          photoHint: "फ़ोटो लें या अपलोड करें। जाँच इसी डिवाइस पर होती है। यह केवल दिखाई देने वाला रंग देखता है; बनावट के लिए नीचे के सवाल पूरे करें।",
+          takePhoto: "फ़ोटो लें",
+          uploadPhoto: "फ़ोटो अपलोड करें",
+          photoChecking: "फ़ोटो का रंग जाँचा जा रहा है…",
+          photoResult: "फ़ोटो में दिखने वाला प्रमुख रंग",
+          photoCaveat: "रोशनी और नमी से रंग बदल सकता है। फ़ोटो अकेले काली या पीली मिट्टी का प्रकार, पोषक तत्व, pH या उर्वरता प्रमाणित नहीं कर सकती।",
+          continueQuestions: "मिट्टी के सवालों पर जाएँ",
           manualNoteTitle: "मैनुअल प्रयोगशाला रिपोर्ट और सेंसर डेटा",
           manualNoteBody:
             "प्रयोगशाला मान (N, P, K, pH, EC) दर्ज करने और खेत से जोड़ने की सुविधा चरण 4 में जोड़ी जाएगी।",
@@ -179,9 +298,14 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
           nextStepsHeading: "Suggested Next Steps",
           labStrong: "Laboratory soil testing is strongly recommended.",
           labStandard: "Laboratory soil testing is recommended for nutrient and pH decisions.",
-          photoTitle: "Optional Soil Photograph (future image analysis)",
-          photoHint:
-            "File selection is kept as a placeholder reference only. No fake image classification is performed.",
+          photoTitle: "Check visible soil colour from a photo",
+          photoHint: "Take a photo or upload one. Analysis stays on this device and screens visible colour only; answer the questions below to estimate texture.",
+          takePhoto: "Take photo",
+          uploadPhoto: "Upload photo",
+          photoChecking: "Checking photo colour…",
+          photoResult: "Main visible colour in photo",
+          photoCaveat: "Lighting and moisture change appearance. A photo alone cannot confirm soil type, nutrients, pH, or fertility.",
+          continueQuestions: "Continue to soil questions",
           manualNoteTitle: "Manual Lab Report & Sensor Data",
           manualNoteBody:
             "Saving laboratory measurements (N, P, K, pH, EC) to your farm profile arrives in Phase 4, and ESP32 sensor integration in Phase 8.",
@@ -367,6 +491,85 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
 
   return (
     <div className="space-y-5 max-w-3xl">
+      <section className="rounded-2xl bg-warm-white border border-sand-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 text-forest-900">
+            <Camera className="h-5 w-5 text-agri-700" aria-hidden="true" />
+            <h2 className="text-lg font-bold">{t.photoTitle}</h2>
+          </div>
+          <p className="text-sm text-forest-900/75">{t.photoHint}</p>
+        </div>
+
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          capture="environment"
+          onChange={(event) => void handlePhotoChange(event)}
+          className="hidden"
+          aria-label={t.takePhoto}
+        />
+        <input
+          ref={uploadInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(event) => void handlePhotoChange(event)}
+          className="hidden"
+          aria-label={t.uploadPhoto}
+        />
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => cameraInputRef.current?.click()}
+            className="inline-flex items-center gap-2 rounded-xl bg-agri-600 px-4 py-2.5 text-sm font-semibold text-warm-white hover:bg-agri-700"
+          >
+            <Camera className="h-4 w-4" aria-hidden="true" />
+            {t.takePhoto}
+          </button>
+          <button
+            type="button"
+            onClick={() => uploadInputRef.current?.click()}
+            className="inline-flex items-center gap-2 rounded-xl border border-sand-300 px-4 py-2.5 text-sm font-semibold text-forest-900 hover:bg-cream"
+          >
+            <Palette className="h-4 w-4" aria-hidden="true" />
+            {t.uploadPhoto}
+          </button>
+        </div>
+
+        {photoUrl && (
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:items-center rounded-xl bg-cream/70 border border-sand-200 p-3">
+            <img src={photoUrl} alt={language === "hi" ? "अपलोड की गई मिट्टी की फ़ोटो" : "Uploaded soil sample"} className="w-full max-h-56 object-cover rounded-lg" />
+            <div aria-live="polite" className="space-y-2">
+              {photoAnalyzing ? (
+                <p className="flex items-center gap-2 text-sm text-forest-900"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t.photoChecking}</p>
+              ) : photoScreening ? (
+                <>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-forest-900/60">{t.photoResult}</p>
+                  <p className="text-lg font-bold text-forest-900">
+                    {PHOTO_COLOUR_LABELS[photoScreening.colour][language]}
+                    <span className="ml-2 text-xs font-medium text-forest-900/60">{Math.round(photoScreening.share * 100)}%</span>
+                  </p>
+                  <p className="text-xs text-forest-900/70">{t.photoCaveat}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (photoScreening.colour !== "not_sure") {
+                        setAnswers((previous) => ({ ...previous, soil_colour: photoScreening.colour }));
+                      }
+                      setStepIndex(0);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-forest-900 px-3 py-2 text-xs font-semibold text-warm-white hover:bg-forest-800"
+                  >
+                    {t.continueQuestions}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </>
+              ) : null}
+            </div>
+          </div>
+        )}
+        {photoError && <p role="alert" className="rounded-lg border border-earth-700/30 bg-earth-100/60 p-3 text-xs text-earth-700">{photoError}</p>}
+      </section>
+
       <div className="rounded-2xl bg-warm-white border border-sand-200 p-6 sm:p-7 shadow-xs space-y-6">
         <div className="space-y-1.5">
           <h2 className="text-xl font-bold text-forest-900">{t.title}</h2>
@@ -481,23 +684,8 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
         </p>
       </div>
 
-      {/* Optional photo placeholder & lab/sensor note */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl bg-warm-white border border-sand-200 p-4 space-y-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-forest-900">
-            <Camera className="h-4 w-4 text-agri-700" aria-hidden="true" />
-            <span>{t.photoTitle}</span>
-          </div>
-          <p className="text-xs text-forest-900/70">{t.photoHint}</p>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handlePhotoChange}
-            className="block w-full text-xs text-forest-900 file:mr-3 file:rounded-lg file:border-0 file:bg-cream file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-forest-900 hover:file:bg-sand-200"
-          />
-          {photoName && <p className="text-[11px] text-agri-700">Selected: {photoName}</p>}
-        </div>
-
+      {/* Lab/sensor note */}
+      <div className="grid gap-4">
         <div className="rounded-2xl bg-warm-white border border-sand-200 p-4 space-y-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-forest-900">
             <FlaskConical className="h-4 w-4 text-earth-700" aria-hidden="true" />
@@ -509,3 +697,4 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
     </div>
   );
 }
+
