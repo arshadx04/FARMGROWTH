@@ -27,7 +27,7 @@ describe("FARmgrowth App shell (Phase 1)", () => {
     await waitFor(() => {
       expect(screen.getByText("Backend API Connected")).toBeInTheDocument();
     });
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Make your next\\s+farm decision with confidence\\./);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Make your next\s+farm decision with confidence\\./);
   });
 
   it("shows unavailable state honestly when backend is offline", async () => {
@@ -46,7 +46,7 @@ describe("FARmgrowth App shell (Phase 1)", () => {
     fireEvent.click(screen.getByTestId("language-toggle"));
     expect(
       screen.getByRole("heading", { level: 2 }),
-    ).toHaveTextContent(/अगला कृषि निर्णय\\s+भरोसे के साथ लें।/);
+    ).toHaveTextContent(/अगला कृषि निर्णय\s+भरोसे के साथ लें।/);
 
     fireEvent.click(screen.getAllByText("फसल सुझाव")[0]);
     expect(screen.getByText("अपने खेत के लिए पारदर्शी फसल सुझाव देखने हेतु कुछ सरल प्रश्नों के उत्तर दें।")).toBeInTheDocument();
