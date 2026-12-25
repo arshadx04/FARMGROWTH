@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Layout, type ApiStatus } from "./components/Layout";
+import { CropRecommendationView } from "./components/CropRecommendationView";
 import { SmartSoilView } from "./components/SmartSoilView";
 import { HomeView, PlannedModuleView } from "./components/StatusView";
 import { WeatherView } from "./components/WeatherView";
@@ -52,6 +53,8 @@ export function App() {
         <SmartSoilView language={language} />
       ) : activeNav === "weather" ? (
         <WeatherView language={language} />
+      ) : activeNav === "recommendations" ? (
+        <CropRecommendationView language={language} />
       ) : (
         <PlannedModuleView moduleItem={selectedModule} language={language} t={t} />
       )}
