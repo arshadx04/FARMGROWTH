@@ -13,6 +13,7 @@ import {
   Waves,
 } from "lucide-react";
 import { MODULE_ITEMS, type ModuleItem } from "../data/modules";
+import type { ReactNode } from "react";
 import type { Language, NavId, Translations } from "../lib/i18n";
 
 interface HomeViewProps {
@@ -279,7 +280,7 @@ export function HomeView({ language, t, onSelectNav }: HomeViewProps) {
 }
 
 interface QuickActionProps {
-  icon: React.ReactNode;
+  icon: ReactNode;
   number: string;
   title: string;
   description: string;
