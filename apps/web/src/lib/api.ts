@@ -219,3 +219,58 @@ export async function fetchWeatherForecast(
   }
   return (await response.json()) as WeatherForecastResponse;
 }
+
+
+export type CropSeason = "kharif" | "rabi" | "zaid";
+export type CropTexture = "sandy" | "loamy" | "clay_rich" | "silt_rich" | "uncertain";
+export type CropWaterAccess = "rainfed" | "limited_irrigation" | "assured_irrigation";
+export type RainfallOutlook = "low" | "normal" | "high" | "unknown";
+export type CropDrainage =
+  | "drains_quickly"
+  | "drains_moderately"
+  | "stays_wet_long"
+  | "collects_on_surface"
+  | "not_sure";
+
+export interface CropRecommendationRequest {
+  season: CropSeason;
+  soil_texture_group: CropTexture;
+  water_access: CropWaterAccess;
+  drainage: CropDrainage;
+  rainfall_outlook: RainfallOutlook;
+}
+
+export interface CropRecommendationItem {
+  crop_id: string;
+  crop_name_en: string;
+  crop_name_hi: string;
+  scientific_name: string;
+  match: "good_match" | "possible_match" | "weak_match";
+  reasons: string[];
+  cautions: string[];
+}
+
+export interface CropRecommendationResponse {
+  engine: "rule_based_prototype";
+  is_machine_learning: false;
+  recommendations: CropRecommendationItem[];
+  important_note_en: string;
+  important_note_hi: string;
+}
+
+export async function fetchCropRecommendations(
+  payload: CropRecommendationRequest,
+): Promise<CropRecommendationResponse> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/recommendations/crops`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(`Crop recommendation failed with HTTP ${response.status}`);
+  }
+  return (await response.json()) as CropRecommendationResponse;
+}
