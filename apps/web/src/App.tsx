@@ -16,6 +16,7 @@ export function App() {
   const [apiHealth, setApiHealth] = useState<HealthResponse | null>(null);
   const [session, setSession] = useState<AuthSession | null>(() => readAuthSession());
   const [authReady, setAuthReady] = useState(false);
+  const [guestSoilCheck, setGuestSoilCheck] = useState(false);
 
   useEffect(() => {
     const saved = readAuthSession();
@@ -51,7 +52,21 @@ export function App() {
   const selectedModule = MODULE_ITEMS.find((item) => item.id === activeNav) ?? MODULE_ITEMS[0];
 
   if (!authReady) return <div className="grid min-h-screen place-items-center bg-[#f6f5ef] text-forest-900"><p className="animate-pulse">FARmgrowth</p></div>;
-  if (!session) return <AuthView language={language} onLanguage={() => setLanguage((prev) => prev === "en" ? "hi" : "en")} onAuthenticated={(next) => { storeAuthSession(next); setLanguage(next.user.profile.preferred_language ?? language); setSession(next); }} />;
+  if (!session && guestSoilCheck) return (
+    <main className="min-h-screen bg-[#f6f5ef] px-4 py-5 sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-6 flex items-center justify-between gap-3">
+          <a href="#home" onClick={(event) => { event.preventDefault(); setGuestSoilCheck(false); }} className="font-bold text-forest-900">FARmgrowth</a>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setLanguage((previous) => previous === "en" ? "hi" : "en")} className="rounded-full border border-[#d8dfd5] bg-white px-3 py-2 text-xs font-semibold text-forest-800">{language === "en" ? "हिंदी" : "English"}</button>
+            <button type="button" onClick={() => setGuestSoilCheck(false)} className="rounded-full border border-[#d8dfd5] bg-white px-3 py-2 text-xs font-semibold text-forest-800">{language === "en" ? "Back to sign in" : "साइन इन पर लौटें"}</button>
+          </div>
+        </header>
+        <SmartSoilView language={language} />
+      </div>
+    </main>
+  );
+  if (!session) return <AuthView language={language} onLanguage={() => setLanguage((prev) => prev === "en" ? "hi" : "en")} onTrySoil={() => setGuestSoilCheck(true)} onAuthenticated={(next) => { storeAuthSession(next); setLanguage(next.user.profile.preferred_language ?? language); setSession(next); }} />;
   const handleLogout = async () => {
     try { await logoutUser(session.access_token); } catch { /* Clear the local session even when the API is offline. */ }
     storeAuthSession(null); setSession(null);
@@ -86,3 +101,4 @@ export function App() {
 }
 
 export default App;
+
