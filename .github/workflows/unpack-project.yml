@@ -70,7 +70,6 @@ jobs:
         env:
           APP_ENV: test
           DATABASE_URL: sqlite:///./farmgrowth_test.db
-          JWT_SECRET_KEY: test-only-secret-key-with-at-least-32-characters
         run: pytest -q
 
       - name: Set up Node.js
