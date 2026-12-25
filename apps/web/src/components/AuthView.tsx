@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { ArrowRight, Eye, EyeOff, Leaf, LoaderCircle, LockKeyhole, Mail, Sprout, UserRound } from "lucide-react";
+import { ArrowRight, Camera, Eye, EyeOff, Leaf, LoaderCircle, LockKeyhole, Mail, Sprout, UserRound } from "lucide-react";
 import { loginUser, registerUser, requestPasswordReset, resetPassword, type AuthSession } from "../lib/api";
 import type { Language } from "../lib/i18n";
 
 type Mode = "login" | "register" | "forgot" | "reset";
-export function AuthView({ language, onLanguage, onAuthenticated }: { language: Language; onLanguage: () => void; onAuthenticated: (session: AuthSession) => void }) {
+export function AuthView({ language, onLanguage, onTrySoil, onAuthenticated }: { language: Language; onLanguage: () => void; onTrySoil: () => void; onAuthenticated: (session: AuthSession) => void }) {
   const appName = import.meta.env.VITE_APP_NAME?.trim() || "FARmgrowth";
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [phone, setPhone] = useState("");
@@ -13,10 +13,10 @@ export function AuthView({ language, onLanguage, onAuthenticated }: { language: 
   const hi = language === "hi";
   const copy = hi ? {
     eyebrow: "आपके खेत के लिए", title: mode === "register" ? "अपना किसान खाता बनाएँ" : mode === "forgot" ? "पासवर्ड रीसेट करें" : mode === "reset" ? "नया पासवर्ड चुनें" : "वापसी पर स्वागत है",
-    intro: "मिट्टी, मौसम और फसल की जानकारी एक ही जगह पर रखें।", email: "ईमेल", password: "पासवर्ड", name: "पूरा नाम", phone: "मोबाइल नंबर (वैकल्पिक)", login: "साइन इन करें", register: "खाता बनाएँ", forgot: "पासवर्ड भूल गए?", reset: "रीसेट टोकन", submitReset: "पासवर्ड अपडेट करें", send: "रीसेट निर्देश माँगें", toRegister: "नया किसान खाता बनाएँ", toLogin: "साइन इन पर लौटें", min: "कम से कम 8 अक्षर", secure: "आपका डेटा सुरक्षित रखा जाता है", offline: "साइन इन के लिए FARmgrowth API कनेक्शन आवश्यक है।", working: "कृपया प्रतीक्षा करें…", footer: "खेती के बेहतर फैसलों के लिए बनाया गया।"
+    intro: "मिट्टी, मौसम और फसल की जानकारी एक ही जगह पर रखें।", email: "ईमेल", password: "पासवर्ड", name: "पूरा नाम", phone: "मोबाइल नंबर (वैकल्पिक)", login: "साइन इन करें", register: "खाता बनाएँ", forgot: "पासवर्ड भूल गए?", reset: "रीसेट टोकन", submitReset: "पासवर्ड अपडेट करें", send: "रीसेट निर्देश माँगें", toRegister: "नया किसान खाता बनाएँ", toLogin: "साइन इन पर लौटें", min: "कम से कम 8 अक्षर", secure: "आपका डेटा सुरक्षित रखा जाता है", offline: "साइन इन के लिए FARmgrowth API कनेक्शन आवश्यक है।", working: "कृपया प्रतीक्षा करें…", footer: "खेती के बेहतर फैसलों के लिए बनाया गया।", trySoil: "खाते के बिना मिट्टी जाँचें", trySoilNote: "फ़ोटो का रंग जाँचें और बनावट के छोटे सवालों के जवाब दें।"
   } : {
     eyebrow: "MADE FOR YOUR FIELD", title: mode === "register" ? "Create your farmer account" : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Welcome back",
-    intro: "Keep your soil, weather, and crop guidance together in one place.", email: "Email address", password: "Password", name: "Full name", phone: "Mobile number (optional)", login: "Sign in", register: "Create account", forgot: "Forgot password?", reset: "Reset token", submitReset: "Update password", send: "Request reset instructions", toRegister: "Create a farmer account", toLogin: "Back to sign in", min: "At least 8 characters", secure: "Your account details stay protected", offline: "The FARmgrowth API must be connected to sign in.", working: "Please wait…", footer: "Built for better decisions in the field."
+    intro: "Keep your soil, weather, and crop guidance together in one place.", email: "Email address", password: "Password", name: "Full name", phone: "Mobile number (optional)", login: "Sign in", register: "Create account", forgot: "Forgot password?", reset: "Reset token", submitReset: "Update password", send: "Request reset instructions", toRegister: "Create a farmer account", toLogin: "Back to sign in", min: "At least 8 characters", secure: "Your account details stay protected", offline: "The FARmgrowth API must be connected to sign in.", working: "Please wait…", footer: "Built for better decisions in the field.", trySoil: "Check soil without an account", trySoilNote: "Check the photo colour, then answer a few simple texture questions."
   };
   const changeMode = (next: Mode) => { setMode(next); setError(""); setNotice(""); };
   const submit = async (event: FormEvent) => {
@@ -53,9 +53,11 @@ export function AuthView({ language, onLanguage, onAuthenticated }: { language: 
           {notice && <p role="status" className="break-words rounded-xl border border-agri-100 bg-agri-100 px-4 py-3 text-sm text-forest-900">{notice}</p>}
           <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1d593d] px-5 py-3.5 font-bold text-white shadow-lg shadow-[#1d593d]/15 transition hover:bg-[#16452f] disabled:cursor-wait disabled:opacity-70">{busy && <LoaderCircle size={18} className="animate-spin"/>}{busy ? copy.working : mode === "login" ? copy.login : mode === "register" ? copy.register : mode === "forgot" ? copy.send : copy.submitReset}{!busy && <ArrowRight size={17}/>}</button>
         </form>
+        {mode === "login" && <div className="mt-4 rounded-xl border border-[#d9dfd8] bg-white/70 p-4"><button type="button" onClick={onTrySoil} className="flex w-full items-center justify-center gap-2 rounded-xl border border-agri-600/30 bg-agri-100/60 px-4 py-3 text-sm font-bold text-forest-900 transition hover:bg-agri-100"><Camera size={17}/>{copy.trySoil}</button><p className="mt-2 text-center text-xs text-[#657268]">{copy.trySoilNote}</p></div>}
         <div className="mt-6 text-center text-sm text-[#657268]">{mode === "login" ? <button type="button" onClick={()=>changeMode("register")} className="font-bold text-agri-700">{copy.toRegister}</button> : <button type="button" onClick={()=>changeMode("login")} className="font-bold text-agri-700">{copy.toLogin}</button>}</div>
         <div className="mt-9 flex items-center justify-center gap-2 border-t border-[#e1e5df] pt-5 text-xs text-[#819087]"><LockKeyhole size={14}/>{copy.secure}</div>
       </div><footer className="pb-3 text-center text-xs text-[#849087] lg:hidden">{copy.footer}</footer>
     </section>
   </main>;
 }
+
