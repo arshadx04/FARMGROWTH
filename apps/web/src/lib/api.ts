@@ -178,7 +178,9 @@ export const resetPassword = (token: string, new_password: string) => authReques
 
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL;
-  return (configured && configured.trim() ? configured : DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+  if (configured && configured.trim()) return configured.trim().replace(/\/+$/, "");
+  if (import.meta.env.DEV) return DEFAULT_API_BASE_URL;
+  throw new Error("Backend API URL is not configured. Set VITE_API_BASE_URL to the deployed API address and rebuild the site.");
 }
 
 export async function fetchApiHealth(signal?: AbortSignal): Promise<HealthResponse> {
