@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* FARmgrowth brand palette */
+  /* Field inspired brand palette */
   --color-forest-950: #102a20;
   --color-forest-900: #1b4332;
   --color-forest-800: #245740;
@@ -17,13 +17,50 @@
   --color-sky-400: #5fa8d3;
   --color-sky-100: #e7f3fa;
 
-  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-display: "DM Serif Display", "Noto Sans Devanagari", Georgia, serif;
 }
 
 @layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
+    min-width: 320px;
+    margin: 0;
     font-family: var(--font-sans);
-    background-color: var(--color-cream);
+    background-color: #f5f4ed;
     color: var(--color-forest-950);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button {
+    font: inherit;
+  }
+
+  ::selection {
+    color: #102a20;
+    background: #d6e7b8;
+  }
+
+  :focus-visible {
+    outline-color: #40916c;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
