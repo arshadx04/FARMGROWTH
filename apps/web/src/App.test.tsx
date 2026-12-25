@@ -27,7 +27,9 @@ describe("FARmgrowth App shell (Phase 1)", () => {
     await waitFor(() => {
       expect(screen.getByText("Backend API Connected")).toBeInTheDocument();
     });
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/Make your next\s+farm decision with confidence\\./);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+      /Make your next\s+farm decision with confidence\./,
+    );
   });
 
   it("shows unavailable state honestly when backend is offline", async () => {
