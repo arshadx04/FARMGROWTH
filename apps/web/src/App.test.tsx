@@ -39,7 +39,7 @@ describe("FARmgrowth App shell (Phase 1)", () => {
     });
   });
 
-  it("switches between English and Hindi and navigates to Crop Recommendation planned view", async () => {
+  it("switches between English and Hindi and opens the crop recommendation prototype", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Offline")));
 
     render(<App />);
@@ -49,6 +49,6 @@ describe("FARmgrowth App shell (Phase 1)", () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByText("फसल सुझाव")[0]);
-    expect(screen.getByText("यह मॉड्यूल अगले चरण में जोड़ा जाएगा")).toBeInTheDocument();
+    expect(screen.getByText("अपने खेत के लिए पारदर्शी फसल सुझाव देखने हेतु कुछ सरल प्रश्नों के उत्तर दें।")).toBeInTheDocument();
   });
 });
