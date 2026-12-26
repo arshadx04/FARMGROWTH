@@ -27,12 +27,15 @@ import {
   fetchWeatherForecast,
   fetchWeatherLocations,
   type LocationPreset,
+  type SelectedCropPlan,
   type WeatherForecastResponse,
 } from "../lib/api";
 import type { Language } from "../lib/i18n";
 
 interface WeatherViewProps {
   language: Language;
+  selectedCropPlan?: SelectedCropPlan | null;
+  onClearCropPlan?: () => void;
 }
 
 const DEFAULT_COORDS = { lat: 23.2599, lon: 77.4126 }; // Bhopal, MP
@@ -42,7 +45,7 @@ function formatValue(value: number | null | undefined, unit: string): string {
   return `${value.toFixed(1)}${unit}`;
 }
 
-export function WeatherView({ language }: WeatherViewProps) {
+export function WeatherView({ language, selectedCropPlan = null, onClearCropPlan }: WeatherViewProps) {
   const [locations, setLocations] = useState<LocationPreset[]>([]);
   const [selectedPresetId, setSelectedPresetId] = useState<string>("bhopal");
   const [latInput, setLatInput] = useState<string>(String(DEFAULT_COORDS.lat));
@@ -62,6 +65,13 @@ export function WeatherView({ language }: WeatherViewProps) {
       });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!selectedCropPlan?.farm_district || locations.length === 0) return;
+    const wanted = selectedCropPlan.farm_district.trim().toLocaleLowerCase();
+    const match = locations.find((location) => location.name_en.trim().toLocaleLowerCase() === wanted || location.id.trim().toLocaleLowerCase() === wanted);
+    if (match) handlePresetChange(match.id);
+  }, [selectedCropPlan, locations]);
 
   const loadForecast = useCallback(async (lat: number, lon: number, signal?: AbortSignal) => {
     setLoading(true);
@@ -214,6 +224,19 @@ export function WeatherView({ language }: WeatherViewProps) {
 
   return (
     <div className="space-y-6">
+      {selectedCropPlan && (
+        <section className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-agri-300 bg-agri-100/60 p-4 sm:p-5">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-agri-700">{language === "hi" ? "आपकी चुनी हुई फसल योजना" : "Your selected crop plan"}</p>
+            <h2 className="mt-1 text-lg font-bold text-forest-900">{language === "hi" ? selectedCropPlan.crop_name_hi : selectedCropPlan.crop_name_en}</h2>
+            <p className="mt-1 text-sm text-forest-900/75">
+              {language === "hi" ? `मौसम: ${selectedCropPlan.season} · मिट्टी: ${selectedCropPlan.soil_texture_group.replaceAll("_", " ")}${selectedCropPlan.farm_name ? ` · खेत: ${selectedCropPlan.farm_name}` : ""}` : `Season: ${selectedCropPlan.season} · Soil: ${selectedCropPlan.soil_texture_group.replaceAll("_", " ")}${selectedCropPlan.farm_name ? ` · Farm: ${selectedCropPlan.farm_name}` : ""}`}
+            </p>
+            <p className="mt-2 text-xs text-forest-900/65">{language === "hi" ? "नीचे का पूर्वानुमान आपके चुने स्थान के सामान्य मौसम को दिखाता है; यह फसल-विशिष्ट उपज या बुवाई की गारंटी नहीं है।" : "The forecast below shows general weather for the chosen location. It is not a crop-specific yield or planting guarantee."}</p>
+          </div>
+          {onClearCropPlan && <button type="button" onClick={onClearCropPlan} className="rounded-lg border border-agri-700/25 bg-white px-3 py-2 text-xs font-semibold text-forest-900">{language === "hi" ? "योजना हटाएँ" : "Clear plan"}</button>}
+        </section>
+      )}
       {/* Location controls */}
       <section className="rounded-2xl bg-warm-white border border-sand-200 p-5 sm:p-6 shadow-xs space-y-4">
         <div className="space-y-1">

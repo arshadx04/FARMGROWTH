@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { AuthView } from "./components/AuthView";
 import { Layout, type ApiStatus } from "./components/Layout";
-import { CropRecommendationView } from "./components/CropRecommendationView";
+import { FarmPlanView } from "./components/FarmPlanView";
 import { CropLibraryView, DashboardView, FarmsView, IotView, ProfileView, ReportsView, SettingsView } from "./components/ManageViews";
 import { SmartSoilView } from "./components/SmartSoilView";
 import { HomeView, PlannedModuleView } from "./components/StatusView";
 import { WeatherView } from "./components/WeatherView";
 import { MODULE_ITEMS } from "./data/modules";
-import { fetchApiHealth, fetchCurrentUser, logoutUser, readAuthSession, storeAuthSession, type AuthSession, type AuthUser, type HealthResponse } from "./lib/api";
+import { fetchApiHealth, fetchCurrentUser, logoutUser, readAuthSession, readSelectedCropPlan, storeAuthSession, storeSelectedCropPlan, type AuthSession, type AuthUser, type HealthResponse, type SelectedCropPlan } from "./lib/api";
 import { TRANSLATIONS, type Language, type NavId } from "./lib/i18n";
 
 export function App() {
@@ -16,6 +16,7 @@ export function App() {
   const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
   const [apiHealth, setApiHealth] = useState<HealthResponse | null>(null);
   const [session, setSession] = useState<AuthSession | null>(() => readAuthSession());
+  const [selectedCropPlan, setSelectedCropPlan] = useState<SelectedCropPlan | null>(() => readSelectedCropPlan());
   const [authReady, setAuthReady] = useState(false);
   const [guestSoilCheck, setGuestSoilCheck] = useState(false);
 
@@ -95,9 +96,9 @@ export function App() {
       ) : activeNav === "smartsoil" ? (
         <SmartSoilView language={language} token={session.access_token} />
       ) : activeNav === "weather" ? (
-        <WeatherView language={language} />
+        <WeatherView language={language} selectedCropPlan={selectedCropPlan} onClearCropPlan={() => { storeSelectedCropPlan(null); setSelectedCropPlan(null); }} />
       ) : activeNav === "recommendations" ? (
-        <CropRecommendationView language={language} />
+        <FarmPlanView language={language} token={session.access_token} onNavigate={setActiveNav} onSelectCrop={(plan) => { storeSelectedCropPlan(plan); setSelectedCropPlan(plan); setActiveNav("weather"); }} />
       ) : activeNav === "crops" ? (
         <CropLibraryView language={language} />
       ) : activeNav === "iot" ? (
