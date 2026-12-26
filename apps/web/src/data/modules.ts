@@ -50,8 +50,8 @@ export const MODULE_ITEMS: ModuleItem[] = [
     id: "recommendations",
     phase: "Phase 5",
     status: "active",
-    descriptionEn: "Early rule-based crop matches using season, preliminary soil texture, drainage, water access and farmer-reported rainfall outlook. Not an ML prediction.",
-    descriptionHi: "मौसम, प्रारंभिक मिट्टी बनावट, जल निकासी, पानी और किसान द्वारा बताए गए वर्षा अनुमान से शुरुआती नियम-आधारित फसल सुझाव। यह ML भविष्यवाणी नहीं है।"
+    descriptionEn: "Guided soil report and season based crop matches, followed by local 7-day weather and advisories for the selected crop. Rule-based guidance, not a yield prediction.",
+    descriptionHi: "मिट्टी रिपोर्ट और मौसम के आधार पर फसल मेल, फिर चुनी फसल के लिए स्थानीय 7-दिवसीय मौसम और सलाह। नियम-आधारित मार्गदर्शन, उपज की भविष्यवाणी नहीं।"
   },
   {
     id: "crops",
