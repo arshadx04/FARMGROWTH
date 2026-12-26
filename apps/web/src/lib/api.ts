@@ -362,6 +362,28 @@ export interface CropRecommendationResponse {
   important_note_hi: string;
 }
 
+export interface SelectedCropPlan {
+  crop_id: string;
+  crop_name_en: string;
+  crop_name_hi: string;
+  season: CropSeason;
+  soil_texture_group: CropTexture;
+  farm_name: string | null;
+  farm_district: string | null;
+}
+
+const SELECTED_CROP_PLAN_KEY = "farmgrowth.crop.plan";
+export function readSelectedCropPlan(): SelectedCropPlan | null {
+  try {
+    const value = sessionStorage.getItem(SELECTED_CROP_PLAN_KEY);
+    return value ? JSON.parse(value) as SelectedCropPlan : null;
+  } catch { return null; }
+}
+export function storeSelectedCropPlan(value: SelectedCropPlan | null): void {
+  if (value) sessionStorage.setItem(SELECTED_CROP_PLAN_KEY, JSON.stringify(value));
+  else sessionStorage.removeItem(SELECTED_CROP_PLAN_KEY);
+}
+
 export async function fetchCropRecommendations(
   payload: CropRecommendationRequest,
 ): Promise<CropRecommendationResponse> {
