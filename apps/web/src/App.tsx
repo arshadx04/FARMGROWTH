@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AuthView } from "./components/AuthView";
 import { Layout, type ApiStatus } from "./components/Layout";
 import { CropRecommendationView } from "./components/CropRecommendationView";
+import { CropLibraryView, DashboardView, FarmsView, IotView, ProfileView, ReportsView, SettingsView } from "./components/ManageViews";
 import { SmartSoilView } from "./components/SmartSoilView";
 import { HomeView, PlannedModuleView } from "./components/StatusView";
 import { WeatherView } from "./components/WeatherView";
@@ -87,12 +88,26 @@ export function App() {
     >
       {activeNav === "home" ? (
         <HomeView language={language} t={t} onSelectNav={setActiveNav} />
+      ) : activeNav === "dashboard" ? (
+        <DashboardView token={session.access_token} language={language} user={session.user} onNavigate={setActiveNav} />
+      ) : activeNav === "farms" ? (
+        <FarmsView token={session.access_token} language={language} />
       ) : activeNav === "smartsoil" ? (
         <SmartSoilView language={language} />
       ) : activeNav === "weather" ? (
         <WeatherView language={language} />
       ) : activeNav === "recommendations" ? (
         <CropRecommendationView language={language} />
+      ) : activeNav === "crops" ? (
+        <CropLibraryView language={language} />
+      ) : activeNav === "iot" ? (
+        <IotView token={session.access_token} language={language} />
+      ) : activeNav === "reports" ? (
+        <ReportsView token={session.access_token} language={language} />
+      ) : activeNav === "profile" ? (
+        <ProfileView token={session.access_token} user={session.user} language={language} onSaved={(user) => { const next = { ...session, user }; storeAuthSession(next); setSession(next); setLanguage(user.profile.preferred_language); }} />
+      ) : activeNav === "settings" ? (
+        <SettingsView language={language} user={session.user} onToggleLanguage={() => setLanguage((prev) => prev === "en" ? "hi" : "en")} />
       ) : (
         <PlannedModuleView moduleItem={selectedModule} language={language} t={t} />
       )}
@@ -101,4 +116,5 @@ export function App() {
 }
 
 export default App;
+
 
