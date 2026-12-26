@@ -147,6 +147,39 @@ export interface AuthUser {
   profile: { full_name: string; preferred_language: "en" | "hi"; state?: string | null; district?: string | null; village?: string | null };
 }
 export interface AuthSession { access_token: string; token_type: string; user: AuthUser; }
+export interface Farm {
+  id: string;
+  owner_id: string;
+  name: string;
+  area_hectares: number;
+  state: string;
+  district: string | null;
+  village: string | null;
+  location: { latitude: number; longitude: number; source: DataSourceType } | null;
+  created_at_utc: string;
+  updated_at_utc: string;
+}
+export interface FarmInput {
+  name: string;
+  area_hectares: number;
+  state: string;
+  district?: string;
+  village?: string;
+}
+export interface SoilReport {
+  id: string;
+  farm_id: string;
+  report_type: "questionnaire" | "laboratory" | "sensor" | "combined";
+  preliminary_texture_group: string | null;
+  texture_source: string | null;
+  confidence_level: string | null;
+  is_laboratory_result: boolean;
+  lab_name: string | null;
+  notes: string | null;
+  created_at_utc: string;
+  observations: Array<{ id: string; property_name: string; value_text: string; source: DataSourceType }>;
+  measurements: Array<{ id: string; parameter: string; value_numeric: number; unit: string; source: DataSourceType; measured_at_utc: string }>;
+}
 const AUTH_KEY = "farmgrowth.auth.session";
 export function readAuthSession(): AuthSession | null {
   try { const value = sessionStorage.getItem(AUTH_KEY); return value ? JSON.parse(value) as AuthSession : null; }
@@ -157,11 +190,16 @@ export function storeAuthSession(value: AuthSession | null): void {
   else sessionStorage.removeItem(AUTH_KEY);
 }
 async function authRequest<T>(path: string, body?: unknown, token?: string): Promise<T> {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/auth/${path}`, {
-    method: body === undefined ? "GET" : "POST",
-    headers: { Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}/api/v1/auth/${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new Error("Could not reach the sign-in service. Check your connection and try again.");
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const detail = typeof data.detail === "string" ? data.detail : `Request failed (HTTP ${response.status})`;
@@ -175,6 +213,32 @@ export const fetchCurrentUser = (token: string) => authRequest<AuthUser>("me", u
 export const logoutUser = (token: string) => authRequest<{ message: string }>("logout", {}, token);
 export const requestPasswordReset = (email: string) => authRequest<{ message: string; dev_reset_token?: string | null }>("forgot-password", { email });
 export const resetPassword = (token: string, new_password: string) => authRequest<{ message: string }>("reset-password", { token, new_password });
+export const updateCurrentUser = (token: string, input: Partial<AuthUser["profile"]> & { mobile_number?: string | null }) =>
+  apiRequest<AuthUser>("/auth/me", token, "PUT", input);
+
+async function apiRequest<T>(path: string, token: string, method = "GET", body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}/api/v1${path}`, {
+      method,
+      headers: { Accept: "application/json", Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new Error("Could not reach the FARmgrowth API. Check your connection and try again.");
+  }
+  if (response.status === 204) return undefined as T;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (HTTP ${response.status})`);
+  return data as T;
+}
+
+export const fetchFarms = (token: string) => apiRequest<Farm[]>("/farms", token);
+export const createFarm = (token: string, input: FarmInput) => apiRequest<Farm>("/farms", token, "POST", input);
+export const updateFarm = (token: string, id: string, input: Partial<FarmInput>) => apiRequest<Farm>(`/farms/${id}`, token, "PUT", input);
+export const deleteFarm = (token: string, id: string) => apiRequest<void>(`/farms/${id}`, token, "DELETE");
+export const fetchSoilReports = (token: string, farmId: string) => apiRequest<SoilReport[]>(`/soil/reports/${farmId}`, token);
+export const createSoilReport = (token: string, input: unknown) => apiRequest<SoilReport>("/soil/reports", token, "POST", input);
 
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL;
@@ -314,3 +378,4 @@ export async function fetchCropRecommendations(
   }
   return (await response.json()) as CropRecommendationResponse;
 }
+
