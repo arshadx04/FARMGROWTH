@@ -24,7 +24,7 @@ export function App() {
     if (!saved) { setAuthReady(true); return; }
     let active = true;
     void fetchCurrentUser(saved.access_token).then((user: AuthUser) => {
-      if (active) setSession({ ...saved, user });
+      if (active) { setSession({ ...saved, user }); setLanguage(user.profile.preferred_language); }
     }).catch(() => { if (active) { storeAuthSession(null); setSession(null); } })
       .finally(() => { if (active) setAuthReady(true); });
     return () => { active = false; };
@@ -93,7 +93,7 @@ export function App() {
       ) : activeNav === "farms" ? (
         <FarmsView token={session.access_token} language={language} />
       ) : activeNav === "smartsoil" ? (
-        <SmartSoilView language={language} />
+        <SmartSoilView language={language} token={session.access_token} />
       ) : activeNav === "weather" ? (
         <WeatherView language={language} />
       ) : activeNav === "recommendations" ? (
@@ -107,7 +107,7 @@ export function App() {
       ) : activeNav === "profile" ? (
         <ProfileView token={session.access_token} user={session.user} language={language} onSaved={(user) => { const next = { ...session, user }; storeAuthSession(next); setSession(next); setLanguage(user.profile.preferred_language); }} />
       ) : activeNav === "settings" ? (
-        <SettingsView language={language} user={session.user} onToggleLanguage={() => setLanguage((prev) => prev === "en" ? "hi" : "en")} />
+        <SettingsView token={session.access_token} language={language} user={session.user} onSaved={(user) => { const next = { ...session, user }; storeAuthSession(next); setSession(next); setLanguage(user.profile.preferred_language); }} />
       ) : (
         <PlannedModuleView moduleItem={selectedModule} language={language} t={t} />
       )}
