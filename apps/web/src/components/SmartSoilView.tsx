@@ -14,8 +14,11 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
+  createSoilReport,
+  fetchFarms,
   fetchSoilQuestionnaire,
   identifySoil,
+  type Farm,
   type QuestionnaireResponse,
   type SmartSoilIdentifyRequest,
   type SmartSoilIdentifyResponse,
@@ -57,6 +60,7 @@ const COLOUR_SWATCHES: Record<string, string> = {
 
 interface SmartSoilViewProps {
   language: Language;
+  token?: string;
 }
 
 const INITIAL_ANSWERS: SmartSoilIdentifyRequest = {
@@ -149,7 +153,7 @@ async function screenSoilPhoto(file: File): Promise<SoilPhotoScreening> {
   }
 }
 
-export function SmartSoilView({ language }: SmartSoilViewProps) {
+export function SmartSoilView({ language, token }: SmartSoilViewProps) {
   const [questionnaire, setQuestionnaire] = useState<QuestionnaireResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -162,6 +166,11 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
   const [photoScreening, setPhotoScreening] = useState<SoilPhotoScreening | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoAnalyzing, setPhotoAnalyzing] = useState(false);
+  const [farms, setFarms] = useState<Farm[]>([]);
+  const [selectedFarmId, setSelectedFarmId] = useState("");
+  const [savingReport, setSavingReport] = useState(false);
+  const [reportMessage, setReportMessage] = useState("");
+  const [reportError, setReportError] = useState("");
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
@@ -190,6 +199,20 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
     void loadQuestionnaire(controller.signal);
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    void fetchFarms(token).then((items) => {
+      if (active) {
+        setFarms(items);
+        setSelectedFarmId((current) => current || items[0]?.id || "");
+      }
+    }).catch((err) => {
+      if (active) setReportError(err instanceof Error ? err.message : "Could not load your farms.");
+    });
+    return () => { active = false; };
+  }, [token]);
 
   const handlePhotoChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -240,6 +263,35 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
     }
   };
 
+  const handleSaveReport = async () => {
+    if (!token || !selectedFarmId || !result) return;
+    setSavingReport(true);
+    setReportError("");
+    setReportMessage("");
+    try {
+      await createSoilReport(token, {
+        farm_id: selectedFarmId,
+        report_type: "questionnaire",
+        preliminary_texture_group: result.preliminary_texture_group,
+        texture_source: result.texture_source,
+        confidence_level: result.confidence_level,
+        is_laboratory_result: false,
+        notes: result.methodology_note,
+        observations: [
+          { property_name: "soil_colour", value_text: result.reported_soil_colour.value, source: result.reported_soil_colour.source },
+          { property_name: "drainage", value_text: result.observed_drainage.value, source: result.observed_drainage.source },
+          { property_name: "soil_feel", value_text: result.soil_feel.value, source: result.soil_feel.source },
+          { property_name: "wet_ribbon", value_text: result.wet_ribbon.value, source: result.wet_ribbon.source },
+        ],
+      });
+      setReportMessage(language === "hi" ? "मिट्टी जाँच खेत की रिपोर्ट में सेव हुई।" : "Soil check saved to this farm’s reports.");
+    } catch (err) {
+      setReportError(err instanceof Error ? err.message : "Could not save this soil check.");
+    } finally {
+      setSavingReport(false);
+    }
+  };
+
   const t =
     language === "hi"
       ? {
@@ -272,9 +324,9 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
           photoResult: "फ़ोटो में दिखने वाला प्रमुख रंग",
           photoCaveat: "रोशनी और नमी से रंग बदल सकता है। फ़ोटो अकेले काली या पीली मिट्टी का प्रकार, पोषक तत्व, pH या उर्वरता प्रमाणित नहीं कर सकती।",
           continueQuestions: "मिट्टी के सवालों पर जाएँ",
-          manualNoteTitle: "मैनुअल प्रयोगशाला रिपोर्ट और सेंसर डेटा",
+          manualNoteTitle: "प्रयोगशाला रिपोर्ट और सेंसर",
           manualNoteBody:
-            "प्रयोगशाला मान (N, P, K, pH, EC) दर्ज करने और खेत से जोड़ने की सुविधा चरण 4 में जोड़ी जाएगी।",
+            "खेत जाँच को रिपोर्ट में सेव करें और रिपोर्ट पेज पर प्रयोगशाला के वास्तविक मान दर्ज करें। लाइव सेंसर अभी जुड़े नहीं हैं।",
         }
       : {
           title: "SmartSoil — Simple Soil Identification",
@@ -306,9 +358,9 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
           photoResult: "Main visible colour in photo",
           photoCaveat: "Lighting and moisture change appearance. A photo alone cannot confirm soil type, nutrients, pH, or fertility.",
           continueQuestions: "Continue to soil questions",
-          manualNoteTitle: "Manual Lab Report & Sensor Data",
+          manualNoteTitle: "Laboratory reports & sensors",
           manualNoteBody:
-            "Saving laboratory measurements (N, P, K, pH, EC) to your farm profile arrives in Phase 4, and ESP32 sensor integration in Phase 8.",
+            "Save this field check to a farm and enter actual laboratory values on the Reports page. Live sensors are not connected yet.",
         };
 
   if (loading) {
@@ -479,6 +531,25 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
           <p className="text-[11px] text-forest-900/60 pt-3 border-t border-sand-200">
             {result.methodology_note}
           </p>
+          {token && (
+            <div className="rounded-xl border border-sand-200 bg-cream/70 p-4 space-y-3">
+              <h3 className="text-sm font-semibold text-forest-900">{language === "hi" ? "खेत की रिपोर्ट में सेव करें" : "Save to farm reports"}</h3>
+              {farms.length === 0 ? (
+                <p className="text-xs text-forest-900/70">{language === "hi" ? "पहले मेरे खेत में खेत जोड़ें।" : "Add a farm in My Farms first to save this check."}</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <select value={selectedFarmId} onChange={(event) => setSelectedFarmId(event.target.value)} className="min-h-10 min-w-48 rounded-xl border border-sand-300 bg-white px-3 text-sm text-forest-950">
+                    {farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}
+                  </select>
+                  <button type="button" onClick={() => void handleSaveReport()} disabled={savingReport || !selectedFarmId} className="min-h-10 rounded-xl bg-forest-900 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-800 disabled:opacity-60">
+                    {savingReport ? (language === "hi" ? "सेव हो रहा है…" : "Saving…") : (language === "hi" ? "रिपोर्ट सेव करें" : "Save report")}
+                  </button>
+                </div>
+              )}
+              {reportMessage && <p role="status" className="text-xs font-medium text-agri-700">{reportMessage}</p>}
+              {reportError && <p role="alert" className="text-xs text-earth-700">{reportError}</p>}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -697,4 +768,5 @@ export function SmartSoilView({ language }: SmartSoilViewProps) {
     </div>
   );
 }
+
 
